@@ -93,10 +93,11 @@ hl.env("XMODIFIERS", "@im=fcitx")
 -- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 hl.config({
     general = {
-        gaps_in  = 5,
-        gaps_out = 20,
+        gaps_in  = 2,
+        -- 上だけ詰める（waybar が上に 38px 予約しているため）。right/bottom/left は 8
+        gaps_out = { top = 4, right = 8, bottom = 8, left = 8 },
 
-        border_size = 2,
+        border_size = 1,
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
         resize_on_border = false,
@@ -108,7 +109,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 10,
+        rounding       = 4,
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
