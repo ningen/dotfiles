@@ -8,6 +8,10 @@
   home.username = "ningen";
   home.homeDirectory = if pkgs.stdenv.isDarwin then "/Users/ningen" else "/home/ningen";
 
+  home.sessionVariables = {
+    AGY_CLI_DISABLE_AUTO_UPDATE = "true";
+  };
+
   programs.starship = {
     enable = true;
   };
