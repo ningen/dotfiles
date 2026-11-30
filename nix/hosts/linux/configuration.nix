@@ -16,14 +16,28 @@ let
       providedSessions = [ "hyprland" ];
     };
 
-  orca = pkgs.appimageTools.wrapType2 {
+  orcaSrc = pkgs.fetchurl {
+    url = "https://github.com/stablyai/orca/releases/download/v1.4.284/orca-linux.AppImage";
+    hash = "sha256-e0TtbawTKoN4SRVmOP2pJtt0uU6gFL2kaATHsYGDmiA=";
+  };
+
+  orcaContents = pkgs.appimageTools.extract {
     pname = "orca";
     version = "1.4.284";
-    src = pkgs.fetchurl {
-      url = "https://github.com/stablyai/orca/releases/download/v1.4.284/orca-linux.AppImage";
-      hash = "sha256-e0TtbawTKoN4SRVmOP2pJtt0uU6gFL2kaATHsYGDmiA=";
-    };
+    src = orcaSrc;
+  };
+
+  orca = pkgs.appimageTools.wrapAppImage {
+    pname = "orca";
+    version = "1.4.284";
+    src = orcaContents;
     extraPkgs = p: [ p.libsecret ];
+    extraInstallCommands = ''
+      install -Dm644 ${orcaContents}/orca-ide.desktop $out/share/applications/orca-ide.desktop
+      install -Dm644 ${orcaContents}/orca-ide.png $out/share/icons/hicolor/512x512/apps/orca-ide.png
+      substituteInPlace $out/share/applications/orca-ide.desktop \
+        --replace-fail "Exec=AppRun" "Exec=orca"
+    '';
     meta = {
       description = "Agent development environment for running coding agents in parallel";
       homepage = "https://orca.dev";
