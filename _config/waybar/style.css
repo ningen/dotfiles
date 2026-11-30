@@ -1,12 +1,13 @@
 * {
   border: none;
-  border-radius: 10px;
+  border-radius: 4px;
   min-height: 0;
 }
 
 window#waybar {
   background: alpha(@base00, 0.88);
   color: @base06;
+  border-radius: 4px;
 }
 
 #workspaces button {
