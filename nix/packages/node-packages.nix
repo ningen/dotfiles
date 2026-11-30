@@ -189,11 +189,75 @@ let
     };
   };
 
+  cf = pkgs.buildNpmPackage rec {
+    pname = "cf";
+    version = "1.0.0-rc.6";
+    nodejs = pkgs.nodejs_22;
+
+    src = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/cf/-/cf-${version}.tgz";
+      hash = "sha512-w/L+DmEPrcOVJ9TrqtVJiZ2htnx+/fctGlDMrUZhuuEJSxayfc9QuEk2k3yaeXHPZIF5srovQLFxwB3YfVuwig==";
+    };
+
+    dontNpmBuild = true;
+    npmDepsHash = "sha256-MmdpAb5HrAfh8wlXvaYzAICp7bTKc1drK4RLpP+NtyA=";
+
+    nativeBuildInputs =
+      [ pkgs.makeWrapper ]
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+        pkgs.autoPatchelfHook
+        # Older patchelf corrupts libvips's .init section when extending its RPATH.
+        # https://github.com/NixOS/patchelf/issues/639
+        pkgs.patchelfUnstable
+      ];
+
+    # The npm distribution includes native workerd and sharp/libvips binaries.
+    buildInputs = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      pkgs.stdenv.cc.cc.lib
+    ];
+
+    postPatch = ''
+      ${pkgs.jq}/bin/jq 'del(.devDependencies)' package.json > package.json.tmp
+      mv package.json.tmp package.json
+      cp ${./locks/cf/package-lock.json} package-lock.json
+    '';
+
+    postInstall = ''
+      for workerdBin in "$out"/lib/node_modules/cf/node_modules/@cloudflare/workerd-*/bin/workerd; do
+        if [ -f "$workerdBin" ]; then
+          ln -sfr "$workerdBin" "$out/lib/node_modules/cf/node_modules/workerd/bin/workerd"
+        fi
+      done
+      rm -f "$out/bin/cf" "$out/bin/cloudflare"
+      makeWrapper ${lib.getExe pkgs.nodejs_22} "$out/bin/cf" \
+        --inherit-argv0 \
+        --add-flags "$out/lib/node_modules/cf/bin/cf" \
+        --prefix PATH : ${lib.makeBinPath [ pkgs.nodejs_22 ]} \
+        --set-default SSL_CERT_FILE "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
+      ln -s cf "$out/bin/cloudflare"
+    '';
+
+    meta = {
+      description = "Command-line interface for the Cloudflare API and Workers";
+      homepage = "https://developers.cloudflare.com/cf";
+      license = with lib.licenses; [
+        mit
+        asl20
+      ];
+      mainProgram = "cf";
+      platforms = [
+        "aarch64-darwin"
+        "x86_64-linux"
+      ];
+    };
+  };
+
   hunk = inputs.hunk.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
   home.packages = [
     opencode
+    cf
     portless
     pencli
     hunk
