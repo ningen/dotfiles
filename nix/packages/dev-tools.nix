@@ -67,7 +67,6 @@ in
       herdr
       nh
       google-cloud-sdk
-      opencode
       antigravity-cli
     ]
     ++ lib.optionals pkgs.stdenv.isLinux [
