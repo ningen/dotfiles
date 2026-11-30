@@ -15,6 +15,23 @@ let
     // {
       providedSessions = [ "hyprland" ];
     };
+
+  orca = pkgs.appimageTools.wrapType2 {
+    pname = "orca";
+    version = "1.4.284";
+    src = pkgs.fetchurl {
+      url = "https://github.com/stablyai/orca/releases/download/v1.4.284/orca-linux.AppImage";
+      hash = "sha256-e0TtbawTKoN4SRVmOP2pJtt0uU6gFL2kaATHsYGDmiA=";
+    };
+    extraPkgs = p: [ p.libsecret ];
+    meta = {
+      description = "Agent development environment for running coding agents in parallel";
+      homepage = "https://orca.dev";
+      license = lib.licenses.mit;
+      platforms = [ "x86_64-linux" ];
+      mainProgram = "orca";
+    };
+  };
 in
 {
   # --- Nix ---
@@ -208,6 +225,7 @@ in
     mangohud
     goverlay
     nvtopPackages.nvidia
+    orca
   ];
 
   security.pam.services.hyprlock = { };
