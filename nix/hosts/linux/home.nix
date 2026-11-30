@@ -63,8 +63,11 @@
         }
         {
           timeout = 600;
-          on-timeout = "hyprctl dispatch dpms off";
-          on-resume = "hyprctl dispatch dpms on";
+          # Hyprland 0.56 以降は dispatch の引数が Lua として評価される。
+          # 旧来の "hyprctl dispatch dpms off" は構文エラーになるため、
+          # hl.dsp のディスパッチャを渡す形式にする。
+          on-timeout = "hyprctl dispatch 'hl.dsp.dpms(\"off\")'";
+          on-resume = "hyprctl dispatch 'hl.dsp.dpms(\"on\")'";
         }
       ];
     };
