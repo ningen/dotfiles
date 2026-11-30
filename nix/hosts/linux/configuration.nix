@@ -46,6 +46,29 @@ let
       mainProgram = "orca";
     };
   };
+
+  dotfiles-switch = pkgs.writeShellScriptBin "dotfiles-switch" ''
+    set -euo pipefail
+    export PATH="/run/wrappers/bin:/run/current-system/sw/bin:${
+      lib.makeBinPath [
+        pkgs.nh
+        pkgs.git
+      ]
+    }"
+    tmp_home="$(mktemp -d)"
+    trap 'rm -rf "$tmp_home"' EXIT
+    mkdir -p "$tmp_home/.config/git" /root/.cache
+    cat > "$tmp_home/.gitconfig" <<'EOF'
+    [safe]
+    	directory = /home/ningen/ghq/github.com/ningen/dotfiles
+    EOF
+    cp "$tmp_home/.gitconfig" "$tmp_home/.config/git/config"
+    export HOME="$tmp_home"
+    export XDG_CONFIG_HOME="$tmp_home/.config"
+    export XDG_CACHE_HOME="/root/.cache"
+    export GIT_CONFIG_GLOBAL="$tmp_home/.gitconfig"
+    ${pkgs.nh}/bin/nh os switch /home/ningen/ghq/github.com/ningen/dotfiles -d always --no-nom --bypass-root-check --elevation-strategy none
+  '';
 in
 {
   # --- Nix ---
@@ -250,6 +273,53 @@ in
     goverlay
     nvtopPackages.nvidia
     orca
+    dotfiles-switch
+  ];
+
+  systemd.services.dotfiles-switch = {
+    description = "Switch NixOS configuration from /home/ningen/ghq/github.com/ningen/dotfiles";
+    restartIfChanged = false;
+    stopIfChanged = false;
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${dotfiles-switch}/bin/dotfiles-switch";
+    };
+  };
+
+  security.polkit.enable = true;
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "ningen") {
+        var unit = action.lookup("unit");
+        var verb = action.lookup("verb");
+        if (unit == "tailscaled.service" && (verb == "restart" || verb == "start" || verb == "stop")) {
+          return polkit.Result.YES;
+        }
+        if (unit == "dotfiles-switch.service" && verb == "start") {
+          return polkit.Result.YES;
+        }
+      }
+    });
+  '';
+
+  security.sudo.extraRules = lib.mkAfter [
+    {
+      users = [ "ningen" ];
+      commands = [
+        {
+          command = ''/run/current-system/sw/bin/dotfiles-switch ""'';
+          options = [ "NOPASSWD" ];
+        }
+        {
+          command = "/run/current-system/sw/bin/systemctl restart tailscaled";
+          options = [ "NOPASSWD" ];
+        }
+        {
+          command = "/run/current-system/sw/bin/systemctl restart tailscaled.service";
+          options = [ "NOPASSWD" ];
+        }
+      ];
+    }
   ];
 
   security.pam.services.hyprlock = { };

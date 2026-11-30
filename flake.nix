@@ -82,6 +82,13 @@
                     if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null || [ -n "''${WSL_INTEROP:-}" ]; then
                       exec ${nh} home switch . -c 'ningen@wsl' -d always
                     fi
+                    if [ "$PWD" = "/home/ningen/ghq/github.com/ningen/dotfiles" ] && [ "$(id -un)" = "ningen" ] && [ "$(systemctl show -p LoadState --value dotfiles-switch.service 2>/dev/null || true)" = "loaded" ]; then
+                      since="$(date '+%Y-%m-%d %H:%M:%S')"
+                      status=0
+                      systemctl start dotfiles-switch.service || status=$?
+                      journalctl -u dotfiles-switch.service --since "$since" --no-pager -o cat || true
+                      exit "$status"
+                    fi
                     exec ${nh} os switch . -d always
                     ;;
                   *)
