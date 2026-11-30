@@ -84,6 +84,16 @@ in
   # --- Networking ---
   networking.hostName = "ningen-desktop";
   networking.networkmanager.enable = true;
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+    useRoutingFeatures = "both";
+    extraSetFlags = [
+      "--operator=ningen"
+      "--ssh"
+    ];
+  };
+  networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
   # --- Graphics: RTX 3060 Ti (i5-12400F has no iGPU) ---
   hardware.graphics = {
