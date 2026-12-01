@@ -322,7 +322,11 @@ in
     }
   ];
 
-  security.pam.services.hyprlock = { };
+  # --- Keyring (Secret Service for Electron / Orca OAuth credentials) ---
+  services.gnome.gnome-keyring.enable = true;
+  security.pam.services.sddm.enableGnomeKeyring = true;
+  security.pam.services.login.enableGnomeKeyring = true;
+  security.pam.services.hyprlock.enableGnomeKeyring = true;
 
   system.stateVersion = "26.05";
 }
