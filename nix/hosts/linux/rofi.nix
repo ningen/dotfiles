@@ -15,8 +15,10 @@ in
     package = pkgs.rofi;
   };
 
-  # cheatsheet のテーマはリポジトリからシンボリックリンクで配信する。
+  # カスタムテーマはリポジトリからシンボリックリンクで配信する。
   # （ディレクトリ丸ごとのリンクは config.rasi 生成と競合するため廃止）
   xdg.configFile."rofi/cheatsheet.rasi".source =
     config.lib.file.mkOutOfStoreSymlink "${repo}/_config/rofi/cheatsheet.rasi";
+  xdg.configFile."rofi/launcher.rasi".source =
+    config.lib.file.mkOutOfStoreSymlink "${repo}/_config/rofi/launcher.rasi";
 }

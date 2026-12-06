@@ -39,7 +39,7 @@ hl.monitor({
 -- Set programs that you use
 local terminal    = "wezterm"
 local fileManager = "dolphin"
-local menu        = "rofi -show drun"
+local menu        = "rofi -show drun -theme ~/.config/rofi/launcher.rasi"
 
 
 -------------------
@@ -368,9 +368,10 @@ hl.layer_rule({
     name  = "rofi-dim",
     match = { namespace = "rofi" },
 
-    blur        = true,
-    dim_around  = true,
-    no_anim     = true,
+    blur         = true,
+    ignore_alpha = 0.5,
+    dim_around   = true,
+    no_anim      = true,
 })
 
 hl.layer_rule({
