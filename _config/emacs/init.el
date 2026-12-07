@@ -1,23 +1,13 @@
 ;; -*- lexical-binding: t; -*-
 
-(defun my/wsl-kernel-p ()
-  "Return non-nil when the Linux kernel appears to be running under WSL."
-  (and (file-readable-p "/proc/sys/kernel/osrelease")
-       (with-temp-buffer
-         (insert-file-contents "/proc/sys/kernel/osrelease")
-         (let ((case-fold-search t))
-           (not (null (re-search-forward "microsoft\\|wsl" nil t)))))))
-
 (defun my/os ()
   "Return the current operating environment as a symbol."
   (cond
-   ((and (eq system-type 'gnu/linux) (my/wsl-kernel-p)) 'wsl)
    ((eq system-type 'darwin) 'macos)
-   ((eq system-type 'windows-nt) 'windows)
    ((eq system-type 'gnu/linux) 'linux)
    (t 'unknown)))
 
-;; バックアップファイルの自動作成などを無効化
+;; バックアップ・自動保存ファイルを無効化
 (setq make-backup-files nil)
 (setq auto-save-default nil)
 
@@ -26,47 +16,59 @@
            (not (server-running-p)))
   (server-start))
 
-;; 行番号を表示する
+;; 基本は行番号を表示（執筆モードでは hook で非表示にする）
 (global-display-line-numbers-mode 1)
 
-;; Use the same Nerd Font on every supported platform.
-(set-face-attribute 'default nil
-                    :family "JetBrainsMono Nerd Font Mono"
-                    :height 130)
+;; フォント設定（Linux は UDEV Gothic 35NF 優先、未導入環境向けフォールバック付き）
+(defun my/first-available-font (candidates)
+  "Return the first installed font family name from CANDIDATES, or nil."
+  (when (display-graphic-p)
+    (catch 'found
+      (dolist (font candidates)
+        (when (find-font (font-spec :family font))
+          (throw 'found font))))))
 
-;; JetBrains Mono is shared, while Linux uses the declaratively installed Noto
-;; fonts for glyphs that the default font does not provide.
-(when (memq (my/os) '(wsl linux))
-  (set-fontset-font t 'japanese-jisx0208
-                    (font-spec :family "Noto Sans CJK JP"))
-  (set-fontset-font t 'katakana-jisx0201
-                    (font-spec :family "Noto Sans CJK JP"))
-  (set-fontset-font t 'han
-                    (font-spec :family "Noto Sans CJK JP"))
-  (set-fontset-font t 'emoji
-                    (font-spec :family "Noto Color Emoji")))
+(defun my/setup-fonts (&optional _frame)
+  "Configure default and fallback fonts for the current platform."
+  (let ((base-font
+         (or (my/first-available-font
+              (if (eq (my/os) 'linux)
+                  '("UDEV Gothic 35NF" "JetBrainsMono Nerd Font Mono" "Noto Sans Mono CJK JP")
+                '("UDEV Gothic 35NF" "JetBrainsMono Nerd Font Mono" "Menlo")))
+             "JetBrainsMono Nerd Font Mono")))
+    (set-face-attribute 'default nil :family base-font :height 110)
+    (when (eq (my/os) 'linux)
+      (unless (string-prefix-p "UDEV Gothic" base-font)
+        (dolist (charset '(japanese-jisx0208 katakana-jisx0201 han))
+          (set-fontset-font t charset (font-spec :family "Noto Sans CJK JP"))))
+      (when (my/first-available-font '("Noto Color Emoji"))
+        (set-fontset-font t 'emoji (font-spec :family "Noto Color Emoji"))))))
 
-;; Keep graphical frames compact and let the theme provide the visual hierarchy.
+(my/setup-fonts)
+(add-hook 'after-make-frame-functions #'my/setup-fonts)
+
+;; フレーム・UI の基本整理
 (menu-bar-mode -1)
 (when (fboundp 'tool-bar-mode)
   (tool-bar-mode -1))
 (when (fboundp 'scroll-bar-mode)
   (scroll-bar-mode -1))
+(when (fboundp 'fringe-mode)
+  (fringe-mode '(4 . 4)))
 (setq-default line-spacing 0.1)
-(add-to-list 'default-frame-alist '(internal-border-width . 12))
+(add-to-list 'default-frame-alist '(internal-border-width . 18))
 (add-to-list 'default-frame-alist '(width . 120))
 (add-to-list 'default-frame-alist '(height . 40))
 
-;; モダンなpackage-manager の leaf を 入れる
-;; ref: https://github.com/conao3/leaf.el
-
+;; パッケージ管理 (package.el + leaf)
 (eval-and-compile
   (customize-set-variable
-   'package-archives '(("org" . "https://orgmode.org/elpa/")
-                       ("melpa" . "https://melpa.org/packages/")
+   'package-archives '(("melpa" . "https://melpa.org/packages/")
                        ("gnu" . "https://elpa.gnu.org/packages/")))
   (package-initialize)
-  (use-package leaf :ensure t)
+  (unless (package-installed-p 'leaf)
+    (package-refresh-contents)
+    (package-install 'leaf))
   (leaf leaf-keywords
     :ensure t
     :init
@@ -74,54 +76,109 @@
     :config
     (leaf-keywords-init)))
 
-(leaf leaf-convert
-  :doc "Convert many format to leaf format"
-  :ensure t)
-
+;; シェル環境変数引き継ぎ（軽量化のためログインシェルで PATH のみ取得）
 (leaf exec-path-from-shell
   :doc "Import shell environment variables into Emacs"
   :ensure t
   :custom
-  ((exec-path-from-shell-arguments . '("-l" "-i")))
+  ((exec-path-from-shell-arguments . '("-l"))
+   (exec-path-from-shell-variables . '("PATH" "MANPATH")))
   :config
-  (when (or (daemonp) (memq (my/os) '(wsl macos)))
+  (when (or (daemonp) (eq (my/os) 'macos))
     (exec-path-from-shell-initialize)))
 
-;; WSLg does not reliably forward Windows IME composition to Emacs.  Mozc runs
-;; as an Emacs input method, so it works independently of the GUI backend.
-(when (eq (my/os) 'wsl)
-  (require 'mozc)
-  (setq default-input-method "japanese-mozc")
-  (global-set-key (kbd "C-SPC") #'toggle-input-method)
-  (global-set-key (kbd "C-c SPC") #'set-mark-command))
-
+;; キーバインド補助
 (leaf which-key
-  :doc "which emacs keybinds"
-  :ensure t
+  :doc "Display available keybindings"
   :global-minor-mode t)
 
-(leaf magit
-  :doc "emacs git handler"
-  :ensure t)
-
-(leaf doom-themes
-  :ensure t
-  :custom ((doom-themes-enable-bold . t)
-           (doom-themes-enable-italic . t)
-           (doom-themes-treemacs-theme . "doom-atom"))
-  :config
-  (doom-themes-visual-bell-config)
-  (doom-themes-neotree-config)
-  (doom-themes-treemacs-config)
-  (doom-themes-org-config))
-
+;; テーマ（kurasu 調「生成りノート」・ライト・ゴシック統一）
 (leaf catppuccin-theme
   :ensure t
   :init
-  (setq catppuccin-flavor 'mocha)
+  (setq catppuccin-flavor 'latte)
   :config
-  (load-theme 'catppuccin t))
+  (load-theme 'catppuccin t)
+  (set-face-attribute 'default nil :background "#F9F8F5" :foreground "#242320")
+  (set-face-attribute 'fringe nil :background "#F9F8F5")
+  (set-face-attribute 'mode-line nil :background "#F1EFE9" :foreground "#242320" :box nil)
+  (set-face-attribute 'mode-line-inactive nil :background "#F1EFE9" :foreground "#8E8A80" :box nil))
 
+;; 静かなモードライン
+(leaf mood-line
+  :doc "Minimal mode-line"
+  :ensure t
+  :config
+  (mood-line-mode 1)
+  (when (facep 'mood-line-unimportant)
+    (set-face-attribute 'mood-line-unimportant nil :foreground "#8E8A80")))
+
+;; ミニバッファ補完 UI
+(leaf vertico
+  :doc "Vertical interactive completion UI"
+  :ensure t
+  :init
+  (vertico-mode 1))
+
+(leaf orderless
+  :doc "Orderless completion style"
+  :ensure t
+  :custom
+  ((completion-styles . '(orderless basic))
+   (completion-category-defaults . nil)))
+
+;; Git (Magit)
+(leaf magit
+  :doc "Git porcelain inside Emacs"
+  :ensure t
+  :bind (("C-x g" . magit-status))
+  :custom
+  ((magit-save-repository-buffers . 'dontask)))
+
+;; 執筆モード共通レイアウト
+(leaf visual-fill-column
+  :doc "Center document view"
+  :ensure t
+  :custom
+  ((visual-fill-column-center-text . t)
+   (visual-fill-column-width . 80)))
+
+(defun my/writing-mode-setup ()
+  "Apply quiet, centered prose settings for Markdown and Org buffers."
+  (display-line-numbers-mode -1)
+  (visual-line-mode 1)
+  (visual-fill-column-mode 1)
+  (setq-local line-spacing 0.25))
+
+;; Markdown (GFM)
+(leaf markdown-mode
+  :doc "Major mode for editing Markdown files"
+  :ensure t
+  :mode (("\\.md\\'" . gfm-mode)
+         ("\\.markdown\\'" . gfm-mode))
+  :hook ((markdown-mode-hook . my/writing-mode-setup)
+         (gfm-mode-hook . my/writing-mode-setup))
+  :custom
+  ((markdown-command . "pandoc")
+   (markdown-fontify-code-blocks-natively . t)
+   (markdown-hide-markup . t)
+   (markdown-hide-urls . t)
+   (markdown-max-image-size . '(800 . 600)))
+  :config
+  (set-face-attribute 'markdown-header-face-1 nil :height 1.35 :weight 'bold :foreground "#3D5A45")
+  (set-face-attribute 'markdown-header-face-2 nil :height 1.20 :weight 'bold :foreground "#4B6580")
+  (set-face-attribute 'markdown-header-face-3 nil :height 1.10 :weight 'bold :foreground "#242320")
+  (set-face-attribute 'markdown-header-face-4 nil :height 1.00 :weight 'bold :foreground "#242320")
+  (set-face-attribute 'markdown-code-face nil :background "#F1EFE9" :extend t)
+  (set-face-attribute 'markdown-pre-face nil :background "#F1EFE9" :extend t)
+  (set-face-attribute 'markdown-inline-code-face nil :background "#F1EFE9" :foreground "#3D5A45")
+  (set-face-attribute 'markdown-blockquote-face nil :foreground "#66635B" :slant 'normal :background "#F1EFE9")
+  (set-face-attribute 'markdown-metadata-key-face nil :foreground "#8E8A80")
+  (set-face-attribute 'markdown-metadata-value-face nil :foreground "#66635B")
+  (set-face-attribute 'markdown-markup-face nil :foreground "#8E8A80")
+  (set-face-attribute 'markdown-list-face nil :foreground "#3D5A45"))
+
+;; Org-mode
 (setq org-capture-templates
       '(("m" "Memo" entry
          (file+headline "~/org/capture.org" "Inbox")
@@ -131,7 +188,6 @@
          "* %:description\n%:link\n%:initial\n")))
 
 (leaf org
-  :ensure t
   :custom
   ((org-directory . "~/org")
    (org-default-notes-file . "~/org/capture.org")
@@ -142,21 +198,36 @@
    (org-startup-indented . t)
    (org-fontify-todo-headline . t)
    (org-fontify-done-headline . t)
-   (org-hide-leading-stars . t))
+   (org-hide-leading-stars . t)
+   (org-hide-emphasis-markers . t)
+   (org-pretty-entities . t)
+   (org-ellipsis . " …")
+   (org-src-fontify-natively . t))
   :config
   (require 'org-protocol)
-  ;; ディレクトリ作成
   (unless (file-exists-p org-directory)
     (make-directory org-directory t))
-
-  ;; ファイル作成（初回時）
   (unless (file-exists-p org-default-notes-file)
     (write-region "* Inbox\n" nil org-default-notes-file))
+  (set-face-attribute 'org-document-title nil :height 1.25 :weight 'bold :foreground "#3D5A45")
+  (set-face-attribute 'org-document-info-keyword nil :foreground "#8E8A80")
+  (set-face-attribute 'org-level-1 nil :height 1.35 :weight 'bold :foreground "#3D5A45")
+  (set-face-attribute 'org-level-2 nil :height 1.20 :weight 'bold :foreground "#4B6580")
+  (set-face-attribute 'org-level-3 nil :height 1.10 :weight 'bold :foreground "#242320")
+  (set-face-attribute 'org-level-4 nil :height 1.00 :weight 'bold :foreground "#242320")
+  (set-face-attribute 'org-block nil :background "#F1EFE9" :extend t)
+  (set-face-attribute 'org-block-begin-line nil :background "#F1EFE9" :foreground "#8E8A80" :extend t)
+  (set-face-attribute 'org-block-end-line nil :background "#F1EFE9" :foreground "#8E8A80" :extend t)
+  (set-face-attribute 'org-quote nil :foreground "#66635B" :slant 'normal :background "#F1EFE9" :extend t)
+  (set-face-attribute 'org-verbatim nil :background "#F1EFE9" :foreground "#3D5A45")
+  (set-face-attribute 'org-code nil :background "#F1EFE9" :foreground "#3D5A45")
+  (set-face-attribute 'org-hide nil :foreground "#F9F8F5" :background "#F9F8F5")
   :hook
-  (org-mode-hook . org-indent-mode))
+  ((org-mode-hook . org-indent-mode)
+   (org-mode-hook . my/writing-mode-setup)))
 
 (leaf org-download
-  :doc "drag and drop image .org support"
+  :doc "Drag and drop image support for Org"
   :ensure t
   :custom
   ((org-download-timestamp . "%Y%m%d_%H%M%S_"))
@@ -168,15 +239,12 @@
                      (expand-file-name "images/"
                                        (file-name-directory buffer-file-name)))))))
 
-(leaf org-preview-html
-  :doc ".org file preview plugin"
-  :ensure t)
-
 (leaf org-modern
-  :doc "modern .org file visualize"
+  :doc "Modern Org visual styling"
   :ensure t
   :custom
-  ((org-modern-star . '("◉" "○" "✦" "✧" "◆" "◇"))
+  ((org-modern-star . 'replace)
+   (org-modern-replace-stars . '("•" "◦" "▪" "▫"))
    (org-modern-list . '((?- . "•") (?+ . "◦")))
    (org-modern-table . t)
    (org-modern-tag . t)
@@ -185,155 +253,51 @@
    (org-catch-invisible-edits . 'show-and-error)
    (org-special-ctrl-a/e . t)
    (org-insert-heading-respect-content . t)
-   ;; org styling
-   (org-hide-emphasis-markers . t)
-   (org-pretty-entities . t)
-   (org-agenda-tags-column . 0)
-   (org-ellipsis . "…")
-   (org-modern-hide-stars . nil))
-  :custom-face
-  (org-level-1 . '((t (:height 1.35 :weight bold))))
-  (org-level-2 . '((t (:height 1.20 :weight bold))))
-  (org-level-3 . '((t (:height 1.10 :weight bold))))
-  (org-level-4 . '((t (:height 1.05 :weight bold))))
-  (org-level-5 . '((t (:height 1.00 :weight bold))))
+   (org-agenda-tags-column . 0))
+  :config
+  (set-face-attribute 'org-modern-symbol nil :foreground "#3D5A45")
+  (when (facep 'org-modern-progress-complete)
+    (set-face-attribute 'org-modern-progress-complete nil :background "#3D5A45" :foreground "#F9F8F5"))
+  (when (facep 'org-modern-progress-incomplete)
+    (set-face-attribute 'org-modern-progress-incomplete nil :background "#EAE6DD" :foreground "#242320"))
   :hook
   (org-mode-hook . org-modern-mode))
 
-;; Tree-sitter grammars used for syntax highlighting and language tooling.
-(setq treesit-language-source-alist
-      '((org "https://github.com/milisims/tree-sitter-org")
-        (python "https://github.com/tree-sitter/tree-sitter-python")
-        (nix "https://github.com/nix-community/tree-sitter-nix")
-        (typescript "https://github.com/tree-sitter/tree-sitter-typescript" "master" "typescript/src")
-        (tsx "https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src")
-        (markdown "https://github.com/tree-sitter-grammars/tree-sitter-markdown" "split_parser" "tree-sitter-markdown/src")
-        (markdown-inline "https://github.com/tree-sitter-grammars/tree-sitter-markdown" "split_parser" "tree-sitter-markdown-inline/src")
-        (yaml "https://github.com/tree-sitter-grammars/tree-sitter-yaml")
-        (json "https://github.com/tree-sitter/tree-sitter-json")))
+;; nngn.dev 執筆ヘルパー
+(defvar my/nngn-dev-dir (expand-file-name "~/ghq/github.com/ningen/nngn.dev")
+  "Local checkout directory of nngn.dev.")
 
-(defun my/treesit-install-all-grammars ()
-  "Install every Tree-sitter grammar in `treesit-language-source-alist'."
+(defun my/nngn-new-post (slug title)
+  "Create and open a new nngn.dev blog post with SLUG and TITLE."
+  (interactive "sSlug: \nsTitle: ")
+  (let* ((dir (expand-file-name "src/content/blog" my/nngn-dev-dir))
+         (file (expand-file-name (format "%s.md" slug) dir)))
+    (make-directory dir t)
+    (find-file file)
+    (when (= (buffer-size) 0)
+      (insert (format "---\ntitle: %S\ndescription: \"\"\ndate: %s\n---\n\n"
+                      title
+                      (format-time-string "%Y-%m-%d"))))))
+
+(defun my/nngn-new-diary (title)
+  "Create and open a timestamped nngn.dev diary entry with optional TITLE."
+  (interactive "sTitle (optional): ")
+  (let* ((dir (expand-file-name "src/content/diary" my/nngn-dev-dir))
+         (stamp (format-time-string "%Y-%m-%d-%H%M"))
+         (file (expand-file-name (format "%s.md" stamp) dir)))
+    (make-directory dir t)
+    (find-file file)
+    (when (= (buffer-size) 0)
+      (insert "---\n")
+      (unless (string-empty-p (string-trim title))
+        (insert (format "title: %S\n" (string-trim title))))
+      (insert (format "date: %s\n---\n\n" (format-time-string "%Y-%m-%d"))))))
+
+(defun my/nngn-magit ()
+  "Open Magit status for nngn.dev."
   (interactive)
-  (dolist (source treesit-language-source-alist)
-    (let ((lang (car source)))
-      (unless (treesit-language-available-p lang)
-        (treesit-install-language-grammar lang)))))
+  (magit-status my/nngn-dev-dir))
 
-(leaf markdown-mode
-  :ensure t)
-
-(leaf typescript-ts-mode
-  :mode
-  (("\\.ts\\'" . typescript-ts-mode)
-   ("\\.tsx\\'" . tsx-ts/mode)))
-
-;; lsp client である eglot の設定
-(leaf eglot
-  :doc "LSP client"
-  :ensure t
-  :bind
-  (("M-." . xref-find-definitions)
-   ("M-?" . xref-find-references)
-   ("C-c l r" . eglot-rename)
-   ("C-c l f" . eglot-format-buffer)
-   ("C-c l a" . eglot-code-actions)
-   ("C-c l d" . eldoc))
-  :custom
-  ((eglot-autoshutdown . t)
-   (eglot-sync-connect . 0)
-   (eglot-connect-timeout . 10)
-   (eglot-managed-mode-line-prefix . ""))
-  :hook
-  (emacs-lisp-mode-hook . eglot-ensure)
-  (typescript-ts-mode-hook . eglot-ensure)
-  (tsx-ts-mode-hook . eglot-ensure)
-  :config
-  (add-to-list
-   'eglot-server-programs
-   '(emacs-lisp-mode
-     . ("emacs-lsp-booster" "--json-rpc" "emacs-lisp-language-server" "--stdio"))))
-
-(leaf eldoc-box
-  :doc "eldoc floating display"
-  :ensure t
-  :hook
-  ;; カーソルを置くと自動で floating 表示
-  (eglot-managed-mode-hook . eldoc-box-hover-at-point-mode)
-  :custom
-  (eldoc-box-max-pixel-width  . 600)
-  (eldoc-box-max-pixel-height . 400)
-  (eldoc-box-clear-with-C-g   . t))
-
-;; vertico（候補選択UI）
-(leaf vertico
-  :doc "補完選択 UI"
-  :ensure t
-  :init
-  (vertico-mode))
-
-;; orderless（曖昧検索）
-(leaf orderless
-  :doc "あいまい検索"
-  :ensure t
-  :custom
-  ((completion-styles . '(orderless basic))
-   (completion-category-defaults . nil)))
-
-;; company（補完エンジン）
-(leaf company
-  :doc "補完エンジン"
-  :ensure t
-  :custom
-  ((company-minimum-prefix-length . 1)
-   (company-idle-delay . 0.1)
-   (company-tooltip-align-annotations . t))
-  :hook
-  (eglot-managed-mode-hook . company-mode))
-
-(leaf slime
-  :doc "Common Lisp development environment"
-  :ensure t
-  :commands slime
-  :custom
-  ((inferior-lisp-program . "sbcl")))
-
-
-(leaf visual-fill-column
-  :doc "center document view"
-  :ensure t
-  :hook (org-mode-hook . visual-fill-column-mode)
-  :custom
-  (visual-fill-column-center-text . t)
-  (visual-fill-column-width . 120))
-
-(leaf vterm
-  :doc "modern emacs terminal tool"
-  :ensure t)
-
-
-(leaf hydra
-  :doc "Make Emacs bindings that stick around"
-  :ensure t
-  :config
-  (defhydra hydra-zoom (global-map "<f2>")
-    "Font size adjustment"
-    ("i" text-scale-increase "increase (+)")
-    ("d" text-scale-decrease "decrease (-)")
-    ("0" (text-scale-set 0) "reset to default")
-    ("q" nil "quit")))
-
-(leaf projectile
-  :doc "project management for emacs"
-  :ensure t
-  :init
-  (projectile-mode 1)
-  :config
-  (defun my/projectile-add-ghq-projects ()
-    "Synchonize ghq repositories with Projectile."
-    (interactive)
-    (dolist (project (process-lines "ghq" "list" "--full-path"))
-      (projectile-add-known-project
-       (file-name-as-directory project))))
-  
-  (my/projectile-add-ghq-projects))
+(global-set-key (kbd "C-c n p") #'my/nngn-new-post)
+(global-set-key (kbd "C-c n d") #'my/nngn-new-diary)
+(global-set-key (kbd "C-c n g") #'my/nngn-magit)
