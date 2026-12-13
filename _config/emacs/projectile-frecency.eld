@@ -1,0 +1,1 @@
+(("/home/ningen/ghq/github.com/ningen/dotfiles/" ("CLAUDE.md" 1 1794020858)))

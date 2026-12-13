@@ -11,6 +11,16 @@
 (setq make-backup-files nil)
 (setq auto-save-default nil)
 
+;; ドキュメント作業・外部ツール（Claude / agy 等）併用向けの標準機能
+(delete-selection-mode 1)
+(setq global-auto-revert-non-file-buffers t)
+(global-auto-revert-mode 1)
+(setq recentf-max-saved-items 100)
+(recentf-mode 1)
+(savehist-mode 1)
+(save-place-mode 1)
+(repeat-mode 1)
+
 (require 'server)
 (when (and (not noninteractive)
            (not (server-running-p)))
@@ -90,7 +100,14 @@
 ;; キーバインド補助
 (leaf which-key
   :doc "Display available keybindings"
-  :global-minor-mode t)
+  :custom
+  ((which-key-idle-delay . 0.4))
+  :global-minor-mode t
+  :config
+  (which-key-add-key-based-replacements
+    "C-c n" "nngn.dev"
+    "M-g" "goto"
+    "M-s" "search"))
 
 ;; テーマ（kurasu 調「生成りノート」・ライト・ゴシック統一）
 (leaf catppuccin-theme
@@ -126,6 +143,22 @@
   :custom
   ((completion-styles . '(orderless basic))
    (completion-category-defaults . nil)))
+
+(leaf marginalia
+  :doc "Show keybindings and descriptions in minibuffer completions"
+  :ensure t
+  :init
+  (marginalia-mode 1))
+
+(leaf consult
+  :doc "Search, outline jump, and buffer/recent-file switching"
+  :ensure t
+  :bind (("C-s"   . consult-line)
+         ("C-x b" . consult-buffer)
+         ("C-c f" . consult-recent-file)
+         ("M-g o" . consult-outline)
+         ("M-s r" . consult-ripgrep)
+         ("M-y"   . consult-yank-pop)))
 
 ;; Git (Magit)
 (leaf magit
@@ -188,6 +221,8 @@
          "* %:description\n%:link\n%:initial\n")))
 
 (leaf org
+  :bind (("C-c c" . org-capture)
+         ("C-c a" . org-agenda))
   :custom
   ((org-directory . "~/org")
    (org-default-notes-file . "~/org/capture.org")
@@ -301,3 +336,52 @@
 (global-set-key (kbd "C-c n p") #'my/nngn-new-post)
 (global-set-key (kbd "C-c n d") #'my/nngn-new-diary)
 (global-set-key (kbd "C-c n g") #'my/nngn-magit)
+
+;; ドキュメント操作クイックリファレンス（C-c ? で開き、q で閉じる）
+(defun my/doc-cheatsheet ()
+  "Show a concise Emacs cheatsheet tailored for document workflows."
+  (interactive)
+  (with-help-window "*Doc Cheatsheet*"
+    (princ (concat
+            "=== Emacs ドキュメント操作 チートシート (q で閉じる) ===\n\n"
+            "[困ったとき・探索]\n"
+            "  C-g         中断・キャンセル (Vim の <Esc>)\n"
+            "  M-x         コマンド名で検索して実行 (キーも右に表示)\n"
+            "  C-h m       今のモードのキー一覧 (Markdown / Org / Magit)\n"
+            "  C-h k       押したキーの機能を確認\n"
+            "  C-c ?       このチートシートを開く\n\n"
+            "[ファイル・バッファ・ウィンドウ]\n"
+            "  C-x C-f     ファイルを開く / 新規作成\n"
+            "  C-x C-s     保存\n"
+            "  C-x b       バッファ / 最近開いたファイル切替 (consult-buffer)\n"
+            "  C-c f       最近開いたファイル一覧 (consult-recent-file)\n"
+            "  C-x k       バッファを閉じる\n"
+            "  C-x 1/2/3   ウィンドウを 1つ / 上下分割 / 左右分割\n"
+            "  C-x o       別ウィンドウへ移動 (続けて o だけで巡回)\n\n"
+            "[検索・見出しジャンプ]\n"
+            "  C-s         ドキュメント内検索 (consult-line)\n"
+            "  M-g o       見出し一覧からジャンプ (consult-outline)\n"
+            "  M-s r       フォルダ内を全文検索 (consult-ripgrep)\n\n"
+            "[編集の基本]\n"
+            "  C-SPC       範囲選択を開始 (Vim の v) ※選択中に打つと置換\n"
+            "  M-w / C-w   コピー (y) / カット (d)\n"
+            "  C-y / M-y   貼り付け (p) / コピー履歴から選んで貼り付け\n"
+            "  C-/         Undo (u)\n"
+            "  C-a / C-e   行頭 / 行末へ移動\n"
+            "  C-k         カーソルから行末まで削除\n\n"
+            "[Markdown / Org の見出し・構造操作]\n"
+            "  TAB         見出しの折り畳み / 展開\n"
+            "  M-↑ / M-↓   見出し・リスト項目ごと上下に移動\n"
+            "  M-← / M-→   見出しレベルやインデントを変更\n"
+            "  M-RET       次の見出し / リスト項目を挿入\n"
+            "  C-c C-t     (Org) TODO 状態を切替\n"
+            "  C-c C-c     チェックボックス切替など文脈アクション\n\n"
+            "[執筆・メモ・Git]\n"
+            "  C-c c       Org Capture で即メモ (~/org/capture.org)\n"
+            "  C-c a       Org Agenda を開く\n"
+            "  C-c n p     nngn.dev 新規ブログ記事を作成\n"
+            "  C-c n d     nngn.dev 日記エントリを作成\n"
+            "  C-c n g     nngn.dev の Magit を開く\n"
+            "  C-x g       現在のリポジトリの Magit を開く (? で全操作表示)\n"))))
+
+(global-set-key (kbd "C-c ?") #'my/doc-cheatsheet)

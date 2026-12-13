@@ -214,6 +214,12 @@ in
     };
   };
 
+  # --- Keyboard (Corne / QMK / Remap WebHID) ---
+  hardware.keyboard.qmk.enable = true;
+  services.udev.extraRules = ''
+    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="4653", ATTRS{idProduct}=="0001", MODE="0660", GROUP="input", TAG+="uaccess"
+  '';
+
   # --- Gaming ---
   programs.steam.enable = true;
   programs.steam.gamescopeSession.enable = true;

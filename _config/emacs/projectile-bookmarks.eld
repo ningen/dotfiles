@@ -1,0 +1,1 @@
+("~/ghq/github.com/ningen/nngn.dev/" "~/ghq/github.com/ningen/dotfiles/")
