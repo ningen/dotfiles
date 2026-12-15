@@ -1,22 +1,22 @@
 { pkgs, lib, ... }:
 let
   antigravity-cli = pkgs.antigravity-cli.overrideAttrs (_: {
-    version = "1.5.20";
+    version = "1.5.27";
     src = pkgs.fetchurl (
       if pkgs.stdenv.hostPlatform.system == "x86_64-linux" then
         {
-          url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624/linux-x64/cli_linux_x64.tar.gz";
-          hash = "sha512-GPPp/eKqYFdisbCVCRX6ZnXsGcL7wgcRnvILHo/wL/aoXlx7kOPbRABBJ9wyvQtdpxcoRiTTObfFWaFDow8vTA==";
+          url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-6126849739325440/linux-x64/cli_linux_x64.tar.gz";
+          hash = "sha512-EOS2gcOI4CDVbyXgfBg41d7iojpXss02vDVMAqWNIStsvDsLfnE8is1pesHnQxervWCu67Y1GuIcOhWMfs74vg==";
         }
       else if pkgs.stdenv.hostPlatform.system == "aarch64-linux" then
         {
-          url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624/linux-arm/cli_linux_arm64.tar.gz";
-          hash = "sha512-A7Hq02IXq1frEKt93rKVcTPaEgEbi1eXhkGaNcUalHV6ZiQK8svQ5t4gopAg+chEfUa6+OgSMw8/NR4kfzdV3w==";
+          url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-6126849739325440/linux-arm/cli_linux_arm64.tar.gz";
+          hash = "sha512-o/0MCEQSLpxJRx3KlwZKNHZykSQ0ZkZb6HreCiWMLz82sgaz0LPE0oFGSoVB9W+GdcF5lSuyWLddAYuV5NK/Iw==";
         }
       else if pkgs.stdenv.hostPlatform.system == "aarch64-darwin" then
         {
-          url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624/darwin-arm/cli_mac_arm64.tar.gz";
-          hash = "sha512-BuhqbPbXojuBIoZ1YDvXVQvbXUkdePsBEA2tiICwfodDXED2Njmb80N6s3dxLV018YAEHHMkuKHEhgQo5gd5wA==";
+          url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-6126849739325440/darwin-arm/cli_mac_arm64.tar.gz";
+          hash = "sha512-Oms7UMJ9KXdDlRiBi/7bGPdt9ySL57Cp/oz9wv1w4f3XYb4f/wjvWDEfm5BISugM8WnQCkkl7L3YMHh1Qjsf8g==";
         }
       else
         throw "antigravity-cli is not supported on ${pkgs.stdenv.hostPlatform.system}"
