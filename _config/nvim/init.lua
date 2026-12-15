@@ -49,16 +49,8 @@ vim.keymap.set("n", "<C-Right>", "<cmd>vertical resize +2<CR>", { desc = "Increa
 vim.keymap.set("t", "<Esc>", "<C-\\><C-n>")
 vim.keymap.set("t", "jj", "<C-\\><C-n>")
 
--- クリップボード連携。WSL では Windows 側のコマンドを使う。
+-- クリップボード連携
 vim.opt.clipboard = "unnamedplus"
-if vim.fn.has("wsl") == 1 then
-	vim.g.clipboard = {
-		name = "Windows clipboard",
-		copy = { ["+"] = "win-copy", ["*"] = "win-copy" },
-		paste = { ["+"] = "win-paste", ["*"] = "win-paste" },
-		cache_enabled = 0,
-	}
-end
 
 vim.filetype.add({
 	extension = {
