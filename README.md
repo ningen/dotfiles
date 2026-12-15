@@ -48,7 +48,6 @@ dotfiles/
 - **nix-darwin**: macOS向けNix設定管理
 - **hunk**: hunkdiff CLI
 - **stylix**: 配色・フォント・カーソルの一元管理
-- **flake-utils**: Flake開発ユーティリティ
 
 ### 開発環境スタック
 

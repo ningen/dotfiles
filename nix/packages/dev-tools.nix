@@ -56,7 +56,6 @@ in
       golangci-lint
       devenv
       claude-code
-      nixd
       yazi
       helix
       rustup

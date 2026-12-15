@@ -4,7 +4,7 @@
 	name = ningen
 	email = ningen361@gmail.com
 [core]
-	editor = vim
+	editor = nvim
 [credential "https://github.com"]
 	helper = 
 	helper = !gh auth git-credential
