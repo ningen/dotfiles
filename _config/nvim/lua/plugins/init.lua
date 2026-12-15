@@ -4,6 +4,9 @@ return {
 		lazy = false,
 		config = function()
 			require("mini.icons").setup({})
+			-- Provide the nvim-web-devicons API through mini.icons so plugins like
+			-- neo-tree do not need a second icon package.
+			require("mini.icons").mock_nvim_web_devicons()
 		end,
 	},
 
@@ -169,7 +172,6 @@ return {
 		dependencies = {
 			"nvim-lua/plenary.nvim",
 			"MunifTanjim/nui.nvim",
-			"nvim-tree/nvim-web-devicons",
 		},
 		config = function()
 			require("neo-tree").setup({
