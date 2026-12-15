@@ -4,8 +4,6 @@
 }:
 {
   home.sessionVariables = {
-    EDITOR = "nvim";
-    VISUAL = "nvim";
     BROWSER = "google-chrome-stable";
   };
 

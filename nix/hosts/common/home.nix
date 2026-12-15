@@ -10,6 +10,8 @@
 
   home.sessionVariables = {
     AGY_CLI_DISABLE_AUTO_UPDATE = "true";
+    EDITOR = "nvim";
+    VISUAL = "nvim";
   };
 
   programs.starship = {
