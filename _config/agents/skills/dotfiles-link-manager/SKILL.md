@@ -26,14 +26,14 @@ Use this workflow when changing the symlink delivery layer in `~/ghq/github.com/
 5. For Codex user-level skills, add individual links like:
 
 ```yaml
-  - source: .config/agents/skills/<skill-name>
+  - source: _config/agents/skills/<skill-name>
     target: ~/.agents/skills/<skill-name>
     type: directory
 ```
 
 Do not link the whole `~/.agents/skills` directory.
-6. Public third-party Codex skills should be installed with `.config/agents/install-public-skills.sh`, not linked from `.config/agents/vendor`.
-7. Private Codex skills should be stored under `.config/agents/private-skills/` and linked from `dotfiles-links.local.yaml`.
+6. Public third-party Codex skills should be installed with `_config/agents/install-public-skills.sh`, not linked from `_config/agents/vendor`.
+7. Private Codex skills should be stored under `_config/agents/private-skills/` and linked from `dotfiles-links.local.yaml`.
 8. Repository-specific skills should not be linked from `dotfiles-links.yaml` unless they are useful across most repositories.
 
 ## Validation

@@ -12,6 +12,8 @@ remove_legacy_vendor_links() {
   for link in "$skills_dir"/*; do
     [[ -L "$link" ]] || continue
     target="$(readlink "$link")"
+    # Links created before the .config -> _config rename still point at the
+    # old path, so match that legacy prefix when cleaning them up.
     case "$target" in
       "$DOTFILES_DIR/.config/agents/vendor/"*)
         echo "REMOVE legacy vendor symlink: $link -> $target"
