@@ -1,24 +1,18 @@
 #include QMK_KEYBOARD_H
 
-// Home Row Mods (GACS)
-// Right-hand Alt uses LALT_T so Linux/XKB/Emacs always treats it as Meta (never AltGr).
+// Left-hand Home Row Mods (GACS)
 #define HRM_A    LGUI_T(KC_A)
 #define HRM_S    LALT_T(KC_S)
 #define HRM_D    LCTL_T(KC_D)
 #define HRM_F    LSFT_T(KC_F)
 
-#define HRM_J    RSFT_T(KC_J)
-#define HRM_K    RCTL_T(KC_K)
-#define HRM_L    LALT_T(KC_L)
-#define HRM_SCLN RGUI_T(KC_SCLN)
-
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
-    // Layer 0: Base (QWERTY + Full Home Row Mods; outer/thumb mods preserved)
+    // Layer 0: Base (QWERTY + Left-hand Home Row Mods; outer/thumb mods preserved)
     [0] = LAYOUT_split_3x6_3(
   //,-----------------------------------------------------.                    ,-----------------------------------------------------.
        KC_TAB,    KC_Q,    KC_W,    KC_E,    KC_R,    KC_T,                         KC_Y,    KC_U,    KC_I,    KC_O,    KC_P, KC_BSPC,
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+--------|
-      KC_LCTL,   HRM_A,   HRM_S,   HRM_D,   HRM_F,    KC_G,                         KC_H,   HRM_J,   HRM_K,   HRM_L,HRM_SCLN, XXXXXXX,
+      KC_LCTL,   HRM_A,   HRM_S,   HRM_D,   HRM_F,    KC_G,                         KC_H,    KC_J,    KC_K,    KC_L, KC_SCLN, XXXXXXX,
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+--------|
       KC_LSFT,    KC_Z,    KC_X,    KC_C,    KC_V,    KC_B,                         KC_N,    KC_M, KC_COMM,  KC_DOT, KC_SLSH, KC_QUOT,
   //|--------+--------+--------+--------+--------+--------+--------|  |--------+--------+--------+--------+--------+--------+--------|

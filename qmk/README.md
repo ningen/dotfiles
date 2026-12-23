@@ -3,9 +3,9 @@
 Pro Micro (ATmega32U4) 向けの Corne (`crkbd/rev1`) QMK キーマップ設定です。
 
 ## 特徴
-- **フル Home Row Mods (GACS)**:
+- **左手のみ Home Row Mods (GACS)**:
   - 左手: `A=LGUI`, `S=LALT (Meta)`, `D=LCTL`, `F=LSFT`
-  - 右手: `J=RSFT`, `K=RCTL`, `L=LALT (Meta)`, `;=RGUI`
+  - 右手: 通常キー（`J / K / L / ;` は素通し）
 - **誤爆防止**: `CHORDAL_HOLD` + `PERMISSIVE_HOLD` + `FLOW_TAP_TERM (150ms)`（親指キーは両手と組めるよう `'*'` 指定）
 - **OLED**: 有効 / **RGB LED**: 無効 / **VIA**: 有効
 
