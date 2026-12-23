@@ -220,6 +220,12 @@ in
     KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="4653", ATTRS{idProduct}=="0001", MODE="0660", GROUP="input", TAG+="uaccess"
   '';
 
+  # --- Screen Recording ---
+  programs.gpu-screen-recorder = {
+    enable = true;
+    gtk.enable = true;
+  };
+
   # --- Gaming ---
   programs.steam.enable = true;
   programs.steam.gamescopeSession.enable = true;
