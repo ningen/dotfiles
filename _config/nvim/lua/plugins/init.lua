@@ -105,6 +105,91 @@ return {
 					},
 				},
 				indent = { enabled = true },
+				terminal = { enabled = true },
+			})
+
+			local pi_terms = {}
+
+			local function toggle_pi()
+				local cur_buf = vim.api.nvim_get_current_buf()
+				for cwd, term in pairs(pi_terms) do
+					if term:buf_valid() and term.buf == cur_buf then
+						term:toggle()
+						return
+					elseif not term:buf_valid() then
+						pi_terms[cwd] = nil
+					end
+				end
+
+				local cwd = vim.fs.root(cur_buf, { "Cargo.toml", ".git" }) or vim.fn.getcwd()
+				local term = pi_terms[cwd]
+				if term and term:buf_valid() then
+					term:toggle()
+					return
+				end
+
+				if vim.fn.executable("pi") == 0 then
+					vim.notify("pi が見つかりません（PATH を確認してください）", vim.log.levels.ERROR)
+					return
+				end
+
+				pi_terms[cwd] = Snacks.terminal.open("pi", {
+					cwd = cwd,
+					win = {
+						position = "right",
+						width = 0.4,
+					},
+				})
+			end
+
+			vim.keymap.set("n", "<leader>p", toggle_pi, { desc = "Toggle pi" })
+
+			local cargo_term = nil
+
+			local function run_cargo(args, opts)
+				local root = vim.fs.root(0, { "Cargo.toml" })
+				if not root then
+					vim.notify("Cargo.toml が見つかりません", vim.log.levels.WARN)
+					return
+				end
+
+				if vim.bo.modified and vim.api.nvim_buf_get_name(0) ~= "" then
+					vim.cmd("silent write")
+				end
+
+				if cargo_term and cargo_term:buf_valid() then
+					pcall(vim.api.nvim_buf_delete, cargo_term.buf, { force = true })
+				end
+
+				local cmd = vim.list_extend({ "cargo" }, args)
+				cargo_term = Snacks.terminal.open(
+					cmd,
+					vim.tbl_deep_extend("force", {
+						cwd = root,
+						auto_close = false,
+						win = {
+							position = "bottom",
+							height = 0.3,
+							keys = {
+								q = "close",
+							},
+						},
+					}, opts or {})
+				)
+			end
+
+			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("rust-cargo-runner", { clear = true }),
+				pattern = "rust",
+				callback = function(args)
+					vim.keymap.set("n", "<leader>rr", function()
+						run_cargo({ "run" }, { interactive = true })
+					end, { buffer = args.buf, desc = "Cargo run" })
+
+					vim.keymap.set("n", "<leader>rt", function()
+						run_cargo({ "test" }, { interactive = false })
+					end, { buffer = args.buf, desc = "Cargo test" })
+				end,
 			})
 
 			vim.keymap.set("n", "<leader>fp", function()
